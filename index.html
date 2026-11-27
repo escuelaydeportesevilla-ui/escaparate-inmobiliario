@@ -336,6 +336,27 @@
   .party-card .ph{display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:.82rem; margin-bottom:8px;}
   .chip-btn{border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:999px; padding:5px 10px; font-size:.74rem; cursor:pointer; font-family:inherit;}
   .chip-btn:hover{border-color:var(--brand); background:var(--surface-2);}
+  /* ---- fondo azul suave, iconos en botones y distinción rellenar / informar ---- */
+  :root{ --bg-top:#cddcee; --bg-bottom:#e7edf5; --info:#4a6a9c; --info-bg:rgba(74,106,156,.09); }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg-top:#0f1b30; --bg-bottom:#0b131f; --info:#8fb0e0; --info-bg:rgba(143,176,224,.10); } }
+  :root[data-theme="dark"]{ --bg-top:#0f1b30; --bg-bottom:#0b131f; --info:#8fb0e0; --info-bg:rgba(143,176,224,.10); }
+  html{ background:linear-gradient(180deg,var(--bg-top) 0,var(--bg-bottom) 520px) var(--bg-bottom) no-repeat; background-attachment:fixed; min-height:100%; }
+  body{ background:transparent; }
+  @media (max-width:720px){ header.top{ background:var(--bg-top); } }
+
+  /* botones con icono */
+  button[data-ic]::before{ content:attr(data-ic); margin-right:6px; font-size:1.05em; line-height:1; }
+  button.icon-only::before, nav.tabs button[data-ic]::before{ margin-right:0; }
+
+  /* ventanas para RELLENAR: acento dorado + etiqueta */
+  .panel.fill{ position:relative; border-top:3px solid var(--brand); box-shadow:0 2px 4px rgba(21,35,50,.08), 0 14px 32px -14px rgba(21,35,50,.32); }
+  .panel.fill::after{ content:'✍ Para rellenar'; position:absolute; top:-1px; right:16px; background:var(--brand); color:#fff; font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:2px 9px; border-radius:0 0 7px 7px; }
+  /* ventanas de INFORMACIÓN / resultado: tono azul, más apagadas */
+  .panel:not(.fill), .preview-card{ background:color-mix(in srgb, var(--surface) 90%, #7f9cc7); box-shadow:none; }
+  .panel .hint, .wz-tip{ background:var(--info-bg); border-left:3px solid var(--info); border-radius:6px; padding:8px 10px; color:var(--ink-soft); }
+  .panel .hint::before, .wz-tip::before{ content:'ℹ️ '; }
+  .wz-tip{ border-left-color:var(--info); }
+  .wz-warn::before{ content:''; }
 </style>
 </head>
 <body>
@@ -2851,6 +2872,39 @@
     }
     pdf.save(info.filename + '.pdf'); toast('PDF descargado');
   }
+
+
+  // ---- iconos automáticos en botones de acción + marca de formularios ----
+  var BTN_ICONS = [
+    [/^(guardar|guardando)/i, '💾'], [/^(eliminar|quitar|borrar)/i, '🗑️'], [/^(nuevo|nueva)\b/i, '➕'],
+    [/^(descargar|exportar|vista previa)/i, '📥'], [/^copiar|^solo copiar/i, '📋'],
+    [/claude|chatgpt|^generar|^volver a abrir/i, '✨'], [/^buscar/i, '🔍'],
+    [/^(actualizar|recargar|refrescar)/i, '🔄'], [/^cerrar sesión/i, '🚪'], [/^entrar/i, '🔑'],
+    [/^editar/i, '✏️'], [/^(subir|cargar)/i, '📤'], [/^(cancelar|cerrar)\b/i, '✖️'],
+    [/^(crear|añadir|agregar)/i, '➕'], [/^(cambiar|restablecer)/i, '🔐'], [/^(enviar|whatsapp)/i, '💬']
+  ];
+  function decorateBtn(b){
+    var t = (b.textContent || '').trim();
+    var ic = '';
+    if(t && !/^[^\wÁÉÍÓÚÑáéíóúñ]/.test(t)){
+      for(var i = 0; i < BTN_ICONS.length; i++){ if(BTN_ICONS[i][0].test(t)){ ic = BTN_ICONS[i][1]; break; } }
+    }
+    if(ic) b.setAttribute('data-ic', ic); else if(b.hasAttribute('data-ic') && !b.closest('nav.tabs')) b.removeAttribute('data-ic');
+  }
+  function decorateUI(){
+    document.querySelectorAll('button.primary, button.ghost, button.secondary').forEach(decorateBtn);
+    document.querySelectorAll('.panel').forEach(function(p){
+      p.classList.toggle('fill', !!p.querySelector('.field, textarea'));
+    });
+  }
+  decorateUI();
+  (function(){
+    var pend = false;
+    new MutationObserver(function(){
+      if(pend) return; pend = true;
+      requestAnimationFrame(function(){ pend = false; decorateUI(); });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  })();
 
   // arranque del asistente
   (function initArras(){
