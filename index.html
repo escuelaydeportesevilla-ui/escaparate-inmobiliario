@@ -304,6 +304,31 @@
   .docx-preview-image{flex:1 1 50%; display:flex; align-items:center; justify-content:center; min-width:0;}
   .docx-preview-image img{max-width:100%; max-height:100%; object-fit:contain;}
   .docx-preview-image .placeholder{color:#999; font-size:.8em; font-family:inherit;}
+  /* ---- asistente de arras ---- */
+  .wz-steps{display:flex; gap:6px; margin:0 0 16px; overflow-x:auto; padding-bottom:4px;}
+  .wz-dot{flex:1 0 auto; min-width:62px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft); border-radius:10px; padding:6px 4px; font-size:.7rem; cursor:pointer; text-align:center; line-height:1.2; font-family:inherit;}
+  .wz-dot b{display:block; font-size:.92rem; color:var(--ink);}
+  .wz-dot.active{border-color:var(--brand); background:var(--surface-2); color:var(--ink);}
+  .wz-dot.done b{color:var(--good);}
+  .wz-pane{display:none;}
+  .wz-pane.active{display:block;}
+  .wz-tip{background:var(--surface-2); border-left:3px solid var(--brand); border-radius:8px; padding:10px 12px; font-size:.82rem; margin:0 0 14px; color:var(--ink-soft);}
+  .wz-tip strong{color:var(--ink);}
+  .wz-warn{background:var(--paper); border:1px solid var(--bad); border-radius:8px; padding:9px 12px; font-size:.8rem; margin:0 0 12px; color:var(--ink);}
+  .wz-sub{font-size:.88rem; font-weight:700; margin:16px 0 8px; color:var(--ink); font-family:'Public Sans',sans-serif;}
+  .wz-nav{display:flex; gap:8px; justify-content:space-between; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);}
+  .tipo-card{display:block; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; background:var(--paper);}
+  .tipo-card.sel{border-color:var(--brand); background:var(--surface-2);}
+  .tipo-card input{width:auto; display:inline-block; margin:0 8px 0 0; vertical-align:middle; padding:0;}
+  #view-arras .panel{min-width:0;}
+  .wz-steps{max-width:100%;}
+  .tipo-card .t{font-weight:700; font-size:.9rem;}
+  .tipo-card .l{color:var(--brand-ink); font-size:.74rem; margin-left:6px;}
+  .tipo-card .d{color:var(--ink-soft); font-size:.8rem; margin-top:4px;}
+  .party-card{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; background:var(--paper);}
+  .party-card .ph{display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:.82rem; margin-bottom:8px;}
+  .chip-btn{border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:999px; padding:5px 10px; font-size:.74rem; cursor:pointer; font-family:inherit;}
+  .chip-btn:hover{border-color:var(--brand); background:var(--surface-2);}
 </style>
 </head>
 <body>
@@ -354,6 +379,7 @@
     <button role="tab" data-icon="📅" id="tab-visits" aria-selected="false" onclick="switchView('visits')">Visitas</button>
     <button role="tab" data-icon="📊" id="tab-analisis" aria-selected="false" onclick="switchView('analisis')">Análisis</button>
     <button role="tab" data-icon="🔑" id="tab-captacion" aria-selected="false" onclick="switchView('captacion')">Captación</button>
+    <button role="tab" data-icon="📝" id="tab-arras" aria-selected="false" onclick="switchView('arras')">Arras</button>
   </nav>
   <div class="top-actions" style="display:flex; gap:8px;">
     <button class="ghost btn-refresh" onclick="refreshAll()" title="Recargar anuncios, visitas y conversaciones desde el Sheet" aria-label="Refrescar">Refrescar</button>
@@ -868,6 +894,143 @@
   </div>
 </section>
 
+<section class="view" id="view-arras">
+  <div class="grid">
+    <div class="panel">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <h2 style="margin:0;">Contrato de arras con asistente IA</h2>
+        <span class="save-status st-new" id="arr-save-status"><span class="dot"></span><span id="arr-save-status-text">Contrato nuevo</span></span>
+      </div>
+      <p class="hint">Sigue los 7 pasos: el asistente te explica qué necesitas en cada uno, prepara las instrucciones para Claude y las abre solo. <strong>Nada se guarda hasta que pulses "Guardar contrato"</strong> (paso 7). Los datos que dejes en blanco aparecerán como <strong>[●]</strong> en el borrador.</p>
+      <div class="wz-steps" id="arr-steps-nav"></div>
+
+      <div class="wz-pane" data-step="1">
+        <div class="wz-tip"><strong>Paso 1 · Elige el tipo de arras.</strong> Define qué pasa si alguna de las partes se echa atrás. Si dudas, pregunta al comprador y al vendedor qué han acordado: en REMAX lo habitual es cualquiera de estas tres.</div>
+        <div id="arr-tipo-cards"></div>
+        <div class="field"><label for="ar-lugar">Lugar de firma</label><input id="ar-lugar" placeholder="Ciudad donde se firma el contrato"></div>
+        <div class="field"><label for="ar-fechaFirma">Fecha de firma (si ya la sabes)</label><input id="ar-fechaFirma" type="date"></div>
+      </div>
+
+      <div class="wz-pane" data-step="2">
+        <div class="wz-tip"><strong>Paso 2 · Las partes.</strong> Pide el DNI/NIE de cada persona y confirma estado civil y régimen económico (gananciales, separación de bienes…): si el inmueble es ganancial, <strong>firman ambos cónyuges</strong>. Si alguien actúa en nombre de otro, anota el poder en "Observaciones".</div>
+        <h3 class="wz-sub">Parte vendedora</h3>
+        <div id="arr-party-vendedores"></div>
+        <button type="button" class="ghost" style="margin-top:0;" onclick="addParty('vendedores')">+ Añadir vendedor</button>
+        <h3 class="wz-sub">Parte compradora</h3>
+        <div id="arr-party-compradores"></div>
+        <button type="button" class="ghost" style="margin-top:0;" onclick="addParty('compradores')">+ Añadir comprador</button>
+      </div>
+
+      <div class="wz-pane" data-step="3">
+        <div class="wz-tip"><strong>Paso 3 · El inmueble.</strong> Copia los datos de la <strong>nota simple</strong> actualizada (finca, registro, cargas) y del recibo del IBI (referencia catastral). Pide también el certificado energético.</div>
+        <div class="field"><label for="ar-direccion">Dirección completa</label><input id="ar-direccion" placeholder="Calle, número, piso, puerta, código postal"></div>
+        <div class="row2">
+          <div class="field"><label for="ar-localidad">Localidad y provincia</label><input id="ar-localidad" placeholder="Ej.: Sevilla"></div>
+          <div class="field"><label for="ar-tipoInm">Tipo de inmueble</label><select id="ar-tipoInm"><option>Vivienda</option><option>Local comercial</option><option>Plaza de garaje</option><option>Trastero</option><option>Solar o terreno</option><option>Otro</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ar-superficie">Superficie (m²)</label><input id="ar-superficie" placeholder="Construida / útil"></div>
+          <div class="field"><label for="ar-catastral">Referencia catastral</label><input id="ar-catastral" placeholder="20 caracteres"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ar-registro">Registro de la Propiedad</label><input id="ar-registro" placeholder="Ej.: nº 5 de Sevilla"></div>
+          <div class="field"><label for="ar-finca">Finca registral / IDUFIR</label><input id="ar-finca" placeholder="Nº de finca"></div>
+        </div>
+        <div class="field"><label for="ar-tomo">Tomo, libro y folio</label><input id="ar-tomo" placeholder="Ej.: tomo 1234, libro 56, folio 78"></div>
+        <div class="row2">
+          <div class="field"><label for="ar-cargas">Cargas</label><select id="ar-cargas"><option>Libre de cargas</option><option>Con hipoteca que se cancelará con el precio</option><option>Con hipoteca que el comprador asume (subrogación)</option><option>Con otras cargas (detallar)</option></select></div>
+          <div class="field"><label for="ar-ocupacion">Situación de ocupación</label><select id="ar-ocupacion"><option>Libre de ocupantes y a disposición del comprador</option><option>Arrendado (el comprador conoce el arrendamiento)</option><option>Ocupado por el vendedor hasta la entrega</option><option>Otra (detallar)</option></select></div>
+        </div>
+        <div class="field"><label for="ar-cargasDetalle">Detalle de cargas u ocupación (opcional)</label><input id="ar-cargasDetalle" placeholder="Entidad, importe pendiente, inquilino, contrato…"></div>
+        <div class="row2">
+          <div class="field"><label for="ar-cee">Certificado energético</label><input id="ar-cee" placeholder="Letra y nº de registro"></div>
+          <div class="field"><label for="ar-anejos">Anejos y mobiliario incluido</label><input id="ar-anejos" placeholder="Garaje, trastero, cocina…"></div>
+        </div>
+      </div>
+
+      <div class="wz-pane" data-step="4">
+        <div class="wz-tip"><strong>Paso 4 · Precio y señal.</strong> Lo habitual es entregar entre el 5 % y el 10 % del precio. Mejor por <strong>transferencia con justificante</strong>: con un profesional de por medio, el efectivo se limita a 1.000 € (Ley 7/2012).</div>
+        <div class="row2">
+          <div class="field"><label for="ar-precio">Precio total de compraventa (€)</label><input id="ar-precio" inputmode="decimal" placeholder="Ej.: 185000"></div>
+          <div class="field"><label for="ar-arras">Importe de las arras (€)</label><input id="ar-arras" inputmode="decimal" placeholder="Ej.: 10000"></div>
+        </div>
+        <p class="hint" id="ar-calc" style="margin:0 0 12px;">Resto a pagar en escritura: —</p>
+        <div class="row2">
+          <div class="field"><label for="ar-formaPago">Forma de entrega de las arras</label><select id="ar-formaPago"><option>Transferencia bancaria</option><option>Cheque bancario</option><option>Ya entregadas antes de firmar (el contrato sirve de recibo)</option><option>Efectivo</option></select></div>
+          <div class="field"><label for="ar-fechaPago">Fecha de entrega</label><input id="ar-fechaPago" placeholder="En este acto / dd-mm-aaaa"></div>
+        </div>
+        <div class="field"><label for="ar-cuenta">Cuenta del vendedor (opcional)</label><input id="ar-cuenta" placeholder="IBAN o dato de la cuenta receptora"></div>
+        <div class="field"><label for="ar-penalizacion">Penalización por incumplimiento (solo arras penales o si quieres una distinta)</label><input id="ar-penalizacion" placeholder="Ej.: pérdida de las arras, o su duplo, o un 10 % del precio"></div>
+      </div>
+
+      <div class="wz-pane" data-step="5">
+        <div class="wz-tip"><strong>Paso 5 · Plazos y gastos.</strong> Fija una <strong>fecha límite</strong> para la escritura: sin ella, el contrato queda abierto. Pregunta al comprador si necesita hipoteca: si la necesita, conviene condicionarlo (paso 6).</div>
+        <div class="row2">
+          <div class="field"><label for="ar-fechaEscritura">Fecha límite de la escritura</label><input id="ar-fechaEscritura" placeholder="dd-mm-aaaa o «dentro de 60 días»"></div>
+          <div class="field"><label for="ar-notaria">Notaría (si se sabe)</label><input id="ar-notaria" placeholder="Nombre o la elegirá el comprador"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ar-gastos">Reparto de gastos</label><select id="ar-gastos"><option>Según ley (compradora: notaría, registro e impuestos de la compra; vendedora: plusvalía municipal y cancelación de cargas)</option><option>Todos los gastos a cargo de la parte compradora</option><option>Todos los gastos a cargo de la parte vendedora</option><option>Otro reparto (detallar abajo)</option></select></div>
+          <div class="field"><label for="ar-posesion">Entrega de la posesión y llaves</label><select id="ar-posesion"><option>En el momento de otorgarse la escritura</option><option>Antes de la escritura (entrega anticipada)</option><option>Después de la escritura (en fecha pactada)</option></select></div>
+        </div>
+        <div class="field"><label for="ar-gastosDetalle">Detalle de gastos o de entrega (opcional)</label><input id="ar-gastosDetalle" placeholder="Fecha de entrega de llaves, reparto especial…"></div>
+        <div class="row2">
+          <div class="field"><label for="ar-hipoteca">Financiación del comprador</label><select id="ar-hipoteca"><option>Sin hipoteca (pago con fondos propios)</option><option>Con hipoteca, sin condicionar la compra</option><option>Con hipoteca, y la compra queda condicionada a su concesión</option></select></div>
+          <div class="field"><label for="ar-hipotecaDetalle">Detalle de la hipoteca</label><input id="ar-hipotecaDetalle" placeholder="Importe, entidad, plazo para obtenerla"></div>
+        </div>
+        <div class="field"><label for="ar-comunidad">Comunidad, IBI y suministros</label><select id="ar-comunidad"><option>Vendedor declara estar al corriente de pago</option><option>Hay derramas o deudas pendientes (detallar abajo)</option><option>No procede</option></select></div>
+        <div class="field"><label for="ar-honorarios">Intervención y honorarios de la agencia (opcional)</label><input id="ar-honorarios" placeholder="Ej.: REMAX ATICA interviene como mediadora; honorarios según hoja de encargo"></div>
+      </div>
+
+      <div class="wz-pane" data-step="6">
+        <div class="wz-tip"><strong>Paso 6 · Condiciones específicas.</strong> Aquí va todo lo que se salga de lo normal: financiación, mobiliario, inquilinos, reformas… Pulsa un ejemplo para añadirlo y edítalo, o escribe tus condiciones con tus palabras: <strong>Claude las redactará en lenguaje jurídico</strong>. Si no hay ninguna, déjalo vacío.</div>
+        <div id="arr-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        <div class="field"><label for="ar-condiciones">Condiciones específicas</label><textarea id="ar-condiciones" rows="8" placeholder="Ej.: La compra queda sujeta a que el comprador obtenga una hipoteca de 120.000 € antes del 15 de enero; si no, se le devuelven las arras."></textarea></div>
+        <div class="field"><label for="ar-obs">Observaciones de las partes (poderes, aclaraciones…)</label><textarea id="ar-obs" rows="3" placeholder="Opcional"></textarea></div>
+        <div id="arr-missing" class="hint" style="margin:0 0 10px;"></div>
+        <button type="button" class="primary" onclick="generateArrasPrompt()">Generar prompt y abrir en Claude</button>
+        <p class="hint" style="margin:10px 0 0;">Se copia el prompt y se abre Claude en otra pestaña con todo el contexto. Si el texto no apareciera completo, pégalo con Ctrl+V (Cmd+V en Mac).</p>
+      </div>
+
+      <div class="wz-pane" data-step="7">
+        <div class="wz-tip"><strong>Paso 7 · Pega, revisa y exporta.</strong> Copia el contrato que te devuelva Claude (botón de copiar del bloque), pégalo aquí, <strong>revisa cada dato</strong> —sobre todo nombres, importes y fechas— y descarga el Word o el PDF.</div>
+        <div class="wz-warn">⚠ Borrador generado con IA. Antes de firmar, revísalo tú y, si el caso lo requiere, que lo valide una persona con formación jurídica. Cambia los <strong>[●]</strong> por los datos reales.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button type="button" class="ghost" style="margin-top:0;" onclick="reopenArrasClaude()">Volver a abrir en Claude</button>
+          <button type="button" class="ghost" style="margin-top:0;" onclick="copyArrasPrompt()">Copiar el prompt</button>
+        </div>
+        <div class="field"><label for="ar-contrato">Contrato de arras (borrador)</label><textarea id="ar-contrato" rows="16" placeholder="Pega aquí el contrato que te ha devuelto Claude…"></textarea></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="ghost" onclick="downloadArras('word')">Descargar Word</button>
+          <button type="button" class="ghost" onclick="downloadArras('pdf')">Descargar PDF</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0;">Se añaden solos la cabecera (logo, agente y teléfono), el lugar y la fecha, y los recuadros de firma de cada parte. Si quieres cambiar algo, edita el texto de arriba antes de descargar.</p>
+        <div class="form-actions">
+          <button class="primary" onclick="saveArras()">Guardar contrato</button>
+          <button type="button" class="ghost" onclick="newArras()">Contrato nuevo</button>
+          <button type="button" class="ghost" id="arr-delete-btn" onclick="deleteArrasUI()" style="display:none; color:var(--clay);">Eliminar este contrato</button>
+        </div>
+      </div>
+
+      <div class="wz-nav">
+        <button type="button" class="ghost" id="arr-prev" style="margin-top:0;" onclick="arrGo(-1)">← Anterior</button>
+        <button type="button" class="primary" id="arr-next" style="margin-top:0; width:auto;" onclick="arrGo(1)">Siguiente →</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Contratos guardados</h2>
+      <p class="hint">Más recientes primero. Toca uno para retomarlo donde lo dejaste.</p>
+      <div class="row2">
+        <input id="arr-repo-filter" placeholder="Filtrar por comprador, vendedor o dirección…" oninput="filterArrRepo()">
+        <button type="button" class="ghost" onclick="loadArrRepo()" style="margin-top:0;">Actualizar lista</button>
+      </div>
+      <div id="arr-repo-list" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</section>
+
+
 <footer class="app-version" id="app-version" aria-label="Versiones">
   <span id="ver-index">App v</span> · <span id="ver-gs" title="Versión del script de Google (Code.gs) al que está conectada la app">Script …</span><span id="ver-user"></span>
 </footer>
@@ -1216,7 +1379,8 @@
   //   1.0.0 · 2026-11-27 · primera versión numerada (incluye Captación)
   //   1.1.0 · 2026-11-27 · pantalla de inicio con logo + usuarios y contraseñas
   //   1.1.1 · 2026-11-27 · botón "Editar nombre" en la gestión de usuarios
-  var INDEX_VERSION = '1.1.1';
+  //   1.2.0 · 2026-11-27 · contratos de arras con asistente IA (pestaña Arras)
+  var INDEX_VERSION = '1.2.0';
   function showGsVersion(v, state){
     var el = document.getElementById('ver-gs');
     if(!el) return;
@@ -1311,14 +1475,18 @@
     document.getElementById('view-visits').classList.toggle('active', name==='visits');
     document.getElementById('view-analisis').classList.toggle('active', name==='analisis');
     document.getElementById('view-captacion').classList.toggle('active', name==='captacion');
+    document.getElementById('view-arras').classList.toggle('active', name==='arras');
     document.getElementById('tab-ads').setAttribute('aria-selected', name==='ads');
     document.getElementById('tab-leads').setAttribute('aria-selected', name==='leads');
     document.getElementById('tab-visits').setAttribute('aria-selected', name==='visits');
     document.getElementById('tab-analisis').setAttribute('aria-selected', name==='analisis');
     document.getElementById('tab-captacion').setAttribute('aria-selected', name==='captacion');
+    document.getElementById('tab-arras').setAttribute('aria-selected', name==='arras');
     if(name === 'analisis' && !analisisRepoLoaded){ analisisRepoLoaded = true; loadAnalisisRepo(); }
     if(name === 'captacion' && !capRepoLoaded){ capRepoLoaded = true; loadCapRepo(); }
+    if(name === 'arras' && !arrRepoLoaded){ arrRepoLoaded = true; loadArrRepo(); }
   };
+  var arrRepoLoaded = false;
   var analisisRepoLoaded = false;
   var capRepoLoaded = false;
 
@@ -2177,6 +2345,516 @@
 
   wireDirtyTracking('cap-save-status', ['cap-contacto','cap-telefono','cap-ubicacion','cap-tipo',
     'cap-estado','cap-notas','cap-tono','cap-memorando','cap-img-url']);
+
+
+  // ---- contratos de arras con asistente IA ---------------------------------
+  var ARR_TIPOS = {
+    penitenciales: { nombre: 'Arras penitenciales', ley: 'art. 1454 C.C.',
+      desc: 'Permiten desistir: el comprador pierde las arras; el vendedor las devuelve duplicadas.',
+      clausula: 'ARRAS PENITENCIALES (art. 1454 del Código Civil): cualquiera de las partes puede desistir del contrato antes del otorgamiento de la escritura. Si desiste la parte compradora, pierde las arras entregadas; si desiste la parte vendedora, debe devolverlas duplicadas. El desistimiento se comunicará de forma fehaciente (burofax o notificación notarial). Si se otorga la escritura, las arras se imputan al precio.' },
+    confirmatorias: { nombre: 'Arras confirmatorias', ley: 'a cuenta del precio',
+      desc: 'Son parte del precio y confirman el contrato; no dan derecho a desistir.',
+      clausula: 'ARRAS CONFIRMATORIAS: la cantidad entregada es parte del precio y confirma la perfección del contrato; NO concede a ninguna parte facultad de desistir. Si una parte incumple, la otra podrá exigir el cumplimiento o resolver el contrato, con indemnización de daños y perjuicios (art. 1124 del Código Civil).' },
+    penales: { nombre: 'Arras penales', ley: 'cláusula penal',
+      desc: 'Penalizan el incumplimiento; no permiten desistir y se puede exigir el cumplimiento.',
+      clausula: 'ARRAS PENALES: la cantidad entregada se fija como garantía y pena por incumplimiento; NO concede facultad de desistir. Si una parte incumple, la cumplidora podrá optar entre exigir el cumplimiento del contrato o resolverlo, y en ambos casos reclamar la pena pactada como indemnización (arts. 1152 y siguientes del Código Civil).' }
+  };
+  var ARR_LABELS = ['Tipo', 'Partes', 'Inmueble', 'Precio', 'Plazos', 'Condiciones', 'Contrato'];
+  var ARR_KEYS = ['lugar','fechaFirma','direccion','localidad','tipoInm','superficie','catastral','registro','finca',
+    'tomo','cargas','ocupacion','cargasDetalle','cee','anejos','precio','arras','formaPago','fechaPago','cuenta',
+    'penalizacion','fechaEscritura','notaria','gastos','posesion','gastosDetalle','hipoteca','hipotecaDetalle',
+    'comunidad','honorarios','obs'];
+  var ARR_CHIPS = [
+    ['Financiación hipotecaria', 'La compraventa queda condicionada a que la parte compradora obtenga financiación hipotecaria de al menos [●] euros antes del [●]. Si no la obtiene en ese plazo, lo acreditará por escrito y se le devolverán las arras íntegras, sin penalización.'],
+    ['Mobiliario incluido', 'Se incluyen en el precio, sin coste adicional, el siguiente mobiliario y electrodomésticos: [●].'],
+    ['Inmueble arrendado', 'El inmueble está arrendado a [●] con contrato de fecha [●] y renta de [●] euros al mes. La parte compradora conoce el contrato y se subroga en él.'],
+    ['Reforma o reparación', 'Antes de la escritura, la parte vendedora se obliga a realizar a su cargo la siguiente reparación: [●].'],
+    ['Venta supeditada a otra compra', 'La parte vendedora condiciona la venta a que, antes del [●], adquiera otro inmueble; si no lo logra, devolverá las arras sin penalización.'],
+    ['Entrega anticipada de llaves', 'La parte vendedora entregará las llaves el [●], antes de la escritura, a efectos de [●]. La posesión anticipada no supone transmisión de la propiedad.'],
+    ['Documentación a entregar', 'La parte vendedora entregará, antes de la escritura, el certificado energético, la cédula de habitabilidad (si procede), el certificado de deuda cero de la comunidad, los últimos recibos del IBI y de los suministros.'],
+    ['Ocupación temporal', 'La parte vendedora podrá seguir ocupando el inmueble hasta el [●], fecha en la que lo dejará libre y vacío de enseres.']
+  ];
+  var currentArrId = null, arrRepoCache = [], arrStep = 1, arrMaxStep = 1, arrParties = {};
+  var arrLastPrompt = '';
+
+  function arrEl(k){ return document.getElementById('ar-' + k); }
+  function arrTipoSel(){ var r = document.querySelector('input[name="arr-tipo"]:checked'); return r ? r.value : ''; }
+  function parseEuro_(s){
+    s = String(s || '').replace(/[^\d.,]/g, '');
+    if(!s) return NaN;
+    if(s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+    else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return parseFloat(s);
+  }
+  function fmtEuro_(n){ return n.toLocaleString('es-ES', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 }) + ' €'; }
+
+  // --- construcción de la interfaz ---
+  function renderArrNav(){
+    document.getElementById('arr-steps-nav').innerHTML = ARR_LABELS.map(function(l, i){
+      var n = i + 1;
+      return '<button type="button" class="wz-dot' + (n === arrStep ? ' active' : '') + (n < arrStep ? ' done' : '') +
+        '" onclick="arrShow(' + n + ')"><b>' + (n < arrStep ? '✓' : n) + '</b>' + l + '</button>';
+    }).join('');
+  }
+  function renderArrTipos(sel){
+    document.getElementById('arr-tipo-cards').innerHTML = Object.keys(ARR_TIPOS).map(function(k){
+      var t = ARR_TIPOS[k];
+      return '<label class="tipo-card' + (sel === k ? ' sel' : '') + '"><span class="t"><input type="radio" name="arr-tipo" value="' + k + '"' +
+        (sel === k ? ' checked' : '') + ' onchange="onArrTipo()">' + t.nombre + '<span class="l">' + t.ley + '</span></span>' +
+        '<div class="d">' + t.desc + '</div></label>';
+    }).join('');
+  }
+  window.onArrTipo = function(){
+    renderArrTipos(arrTipoSel());
+    var pen = arrEl('penalizacion');
+    if(!val('ar-penalizacion')){
+      pen.placeholder = arrTipoSel() === 'penales' ? 'Obligatorio en penales: ej. pérdida de las arras, o su duplo, o un 10 % del precio'
+        : 'Solo si quieres una distinta a la del tipo elegido';
+    }
+    markDirty('arr-save-status');
+  };
+  function partyHTML(role, i, p){
+    var one = role === 'vendedores' ? 'Vendedor' : 'Comprador';
+    function f(k, label, ph){
+      return '<div class="field"><label>' + label + '</label><input class="ar-p" data-role="' + role + '" data-i="' + i + '" data-k="' + k +
+        '" placeholder="' + ph + '" value="' + escapeHTML(p[k] || '').replace(/"/g, '&quot;') + '"></div>';
+    }
+    return '<div class="party-card"><div class="ph"><span>' + one + ' ' + (i + 1) + '</span>' +
+      (arrParties[role].length > 1 ? '<button type="button" class="ghost" style="margin:0; padding:2px 8px; color:var(--clay);" onclick="removeParty(\'' + role + '\',' + i + ')">Quitar</button>' : '') + '</div>' +
+      f('nombre', 'Nombre y apellidos o razón social', 'Como figura en el DNI') +
+      '<div class="row2">' + f('doc', 'DNI / NIE / CIF', 'Documento') + f('civil', 'Estado civil y régimen', 'Casado/a en gananciales…') + '</div>' +
+      f('domicilio', 'Domicilio', 'Calle, nº, CP, localidad') +
+      '<div class="row2">' + f('telefono', 'Teléfono / email', 'Contacto') + f('cuota', 'Cuota de propiedad / representación', 'Ej.: 50 % / actúa con poder') + '</div></div>';
+  }
+  function collectParties(){
+    document.querySelectorAll('.ar-p').forEach(function(inp){
+      var r = inp.dataset.role, i = +inp.dataset.i;
+      if(arrParties[r] && arrParties[r][i]) arrParties[r][i][inp.dataset.k] = inp.value.trim();
+    });
+  }
+  function renderParties(){
+    ['vendedores', 'compradores'].forEach(function(role){
+      document.getElementById('arr-party-' + role).innerHTML = arrParties[role].map(function(p, i){ return partyHTML(role, i, p); }).join('');
+    });
+  }
+  window.addParty = function(role){
+    collectParties();
+    if(arrParties[role].length >= 4){ toast('Máximo 4 personas por parte'); return; }
+    arrParties[role].push({}); renderParties(); markDirty('arr-save-status');
+  };
+  window.removeParty = function(role, i){
+    collectParties(); arrParties[role].splice(i, 1); renderParties(); markDirty('arr-save-status');
+  };
+  function renderArrChips(){
+    document.getElementById('arr-chips').innerHTML = ARR_CHIPS.map(function(c, i){
+      return '<button type="button" class="chip-btn" onclick="addArrChip(' + i + ')">+ ' + c[0] + '</button>';
+    }).join('');
+  }
+  window.addArrChip = function(i){
+    var ta = arrEl('condiciones');
+    ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + ARR_CHIPS[i][1];
+    markDirty('arr-save-status');
+    toast('Añadido: cambia los [●] por los datos reales');
+  };
+
+  // --- navegación del asistente ---
+  window.arrShow = function(n){
+    arrStep = Math.max(1, Math.min(7, n));
+    arrMaxStep = Math.max(arrMaxStep, arrStep);
+    document.querySelectorAll('#view-arras .wz-pane').forEach(function(p){
+      p.classList.toggle('active', +p.dataset.step === arrStep);
+    });
+    document.getElementById('arr-prev').style.visibility = arrStep === 1 ? 'hidden' : 'visible';
+    var nx = document.getElementById('arr-next');
+    nx.style.display = arrStep >= 6 ? 'none' : '';
+    if(arrStep === 6) refreshArrMissing();
+    renderArrNav();
+    var top = document.getElementById('view-arras');
+    if(top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  window.arrGo = function(delta){
+    if(delta > 0 && arrStep === 1 && !arrTipoSel()){ toast('Elige un tipo de arras para continuar'); return; }
+    collectParties();
+    window.arrShow(arrStep + delta);
+  };
+  function updateArrCalc(){
+    var p = parseEuro_(val('ar-precio')), a = parseEuro_(val('ar-arras'));
+    var el = document.getElementById('ar-calc');
+    if(isNaN(p) || isNaN(a)){ el.textContent = 'Resto a pagar en escritura: —'; return; }
+    el.textContent = 'Resto a pagar en escritura: ' + fmtEuro_(Math.max(p - a, 0)) + ' · Arras: ' + (p ? (a / p * 100).toFixed(1).replace('.', ',') : '0') + ' % del precio' +
+      (a > p ? ' — ¡las arras superan el precio!' : '');
+  }
+
+  // --- datos del formulario ---
+  function arrDataObj(){
+    collectParties();
+    var d = { tipoArras: arrTipoSel(), vendedores: arrParties.vendedores, compradores: arrParties.compradores };
+    ARR_KEYS.forEach(function(k){ var e = arrEl(k); d[k] = e ? e.value.trim() : ''; });
+    return d;
+  }
+  function arrTitulo(d){
+    var c = (d.compradores[0] && d.compradores[0].nombre) || '';
+    var v = (d.vendedores[0] && d.vendedores[0].nombre) || '';
+    var base = d.direccion || [v, c].filter(Boolean).join(' → ') || 'Contrato de arras';
+    return base;
+  }
+  function arrPayload(){
+    var d = arrDataObj();
+    return { id: currentArrId, tipo: d.tipoArras, titulo: arrTitulo(d), datos: d,
+      condiciones: val('ar-condiciones'), contrato: document.getElementById('ar-contrato').value };
+  }
+  function arrMissing(d){
+    var m = [];
+    if(!d.tipoArras) m.push('tipo de arras');
+    if(!d.vendedores.some(function(p){ return p.nombre; })) m.push('nombre del vendedor');
+    if(!d.compradores.some(function(p){ return p.nombre; })) m.push('nombre del comprador');
+    if(!d.direccion) m.push('dirección del inmueble');
+    if(isNaN(parseEuro_(d.precio))) m.push('precio');
+    if(isNaN(parseEuro_(d.arras))) m.push('importe de las arras');
+    if(!d.fechaEscritura) m.push('fecha límite de escritura');
+    if(d.tipoArras === 'penales' && !d.penalizacion) m.push('penalización (arras penales)');
+    return m;
+  }
+  function refreshArrMissing(){
+    var m = arrMissing(arrDataObj()), el = document.getElementById('arr-missing');
+    el.innerHTML = m.length ? 'Faltan datos clave (saldrán como <strong>[●]</strong>): ' + escapeHTML(m.join(', ')) + '.' :
+      '✓ Datos clave completos. Revisa las condiciones y genera el borrador.';
+  }
+
+  // --- prompt para Claude ---
+  function partyLines_(list, label){
+    var NC = '[●]';
+    var rows = list.filter(function(p){ return Object.keys(p).some(function(k){ return p[k]; }); });
+    if(!rows.length) return '- ' + label + ': ' + NC + '\n';
+    return rows.map(function(p, i){
+      return '- ' + label + ' ' + (i + 1) + ': ' + (p.nombre || NC) + '; DNI/NIE/CIF: ' + (p.doc || NC) +
+        '; estado civil y régimen: ' + (p.civil || NC) + '; domicilio: ' + (p.domicilio || NC) +
+        (p.cuota ? '; cuota o representación: ' + p.cuota : '');
+    }).join('\n') + '\n';
+  }
+  function buildArrasPrompt(){
+    var d = arrDataObj(), NC = '[●]', t = ARR_TIPOS[d.tipoArras] || ARR_TIPOS.penitenciales;
+    var cond = val('ar-condiciones');
+    var pr = parseEuro_(d.precio), ar = parseEuro_(d.arras);
+    var precio = isNaN(pr) ? NC : fmtEuro_(pr), arras = isNaN(ar) ? NC : fmtEuro_(ar);
+    var resto = (isNaN(pr) || isNaN(ar)) ? NC : fmtEuro_(Math.max(pr - ar, 0));
+    var fechaTxt = d.fechaFirma ? new Date(d.fechaFirma + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : NC;
+    return 'Eres un redactor jurídico especializado en derecho inmobiliario español. Trabajas para ' + AGENTE_NOMBRE + ', asesora inmobiliaria de ' + AGENCIA_NOMBRE +
+      '. Redacta el borrador completo de un CONTRATO DE ARRAS (' + t.nombre.toUpperCase() + ') con los datos siguientes.\n\n' +
+      'TIPO DE ARRAS Y RÉGIMEN: ' + t.clausula + '\n\n' +
+      'LUGAR Y FECHA DE FIRMA: ' + (d.lugar || NC) + ', ' + fechaTxt + '\n\n' +
+      'PARTES:\n' + partyLines_(d.vendedores, 'Parte vendedora') + partyLines_(d.compradores, 'Parte compradora') + '\n' +
+      'INMUEBLE:\n' +
+      '- Tipo: ' + d.tipoInm + '\n- Dirección: ' + (d.direccion || NC) + (d.localidad ? ', ' + d.localidad : '') + '\n' +
+      '- Superficie: ' + (d.superficie || NC) + '\n- Referencia catastral: ' + (d.catastral || NC) + '\n' +
+      '- Registro de la Propiedad: ' + (d.registro || NC) + '; finca/IDUFIR: ' + (d.finca || NC) + '; tomo, libro y folio: ' + (d.tomo || NC) + '\n' +
+      '- Cargas: ' + d.cargas + (d.cargasDetalle ? ' (' + d.cargasDetalle + ')' : '') + '\n' +
+      '- Situación de ocupación: ' + d.ocupacion + '\n' +
+      '- Certificado energético: ' + (d.cee || NC) + '\n- Anejos y mobiliario incluido: ' + (d.anejos || 'no consta') + '\n\n' +
+      'ECONOMÍA:\n' +
+      '- Precio total: ' + precio + '\n- Arras: ' + arras + '\n- Resto a pagar en la escritura: ' + resto + '\n' +
+      '- Forma de entrega de las arras: ' + d.formaPago + '; fecha de entrega: ' + (d.fechaPago || NC) + (d.cuenta ? '; cuenta receptora: ' + d.cuenta : '') + '\n' +
+      '- Penalización por incumplimiento: ' + (d.penalizacion || (d.tipoArras === 'penales' ? NC : 'la propia del tipo de arras elegido')) + '\n\n' +
+      'PLAZOS Y GASTOS:\n' +
+      '- Fecha límite para otorgar la escritura pública: ' + (d.fechaEscritura || NC) + '\n- Notaría: ' + (d.notaria || 'a elegir por la parte compradora') + '\n' +
+      '- Gastos: ' + d.gastos + (d.gastosDetalle ? ' (' + d.gastosDetalle + ')' : '') + '\n' +
+      '- Entrega de la posesión y llaves: ' + d.posesion + '\n' +
+      '- Financiación: ' + d.hipoteca + (d.hipotecaDetalle ? ' (' + d.hipotecaDetalle + ')' : '') + '\n' +
+      '- Comunidad, IBI y suministros: ' + d.comunidad + '\n' +
+      '- Agencia: ' + (d.honorarios || AGENCIA_NOMBRE + ' interviene como mediadora; no consta más información') + '\n\n' +
+      'CONDICIONES ESPECÍFICAS PACTADAS (redáctalas como cláusulas formales, sin alterar su sentido ni añadir nada que no digan):\n' + (cond || 'Ninguna.') + '\n' +
+      (d.obs ? '\nOBSERVACIONES DE LAS PARTES: ' + d.obs + '\n' : '') + '\n' +
+      'ESTRUCTURA: título; REUNIDOS (intervienen en su propio nombre y derecho, con capacidad legal suficiente); EXPONEN (titularidad del inmueble con sus datos registrales, cargas, y voluntad de compraventa); ' +
+      'ESTIPULACIONES numeradas con ordinales (PRIMERA.- Objeto.-, SEGUNDA.- Precio.-, TERCERA.- Arras.-, etc.) que cubran: objeto, precio y forma de pago, arras y su régimen, ' +
+      'plazo y escritura pública, cargas y situación del inmueble, gastos e impuestos, entrega de posesión, ' +
+      'financiación (si procede), incumplimiento, condiciones específicas, intervención de la agencia, protección de datos personales (RGPD) y fuero (juzgados del lugar donde radica el inmueble).\n\n' +
+      'REGLAS:\n' +
+      '- Usa SOLO los datos facilitados. Cualquier dato marcado como ' + NC + ' déjalo exactamente como ' + NC + ' en el contrato para completarlo a mano. No inventes cifras, fechas, nombres ni artículos.\n' +
+      '- Cita únicamente los artículos del Código Civil indicados arriba.\n' +
+      '- Cuando haya varias personas en una parte, redacta en plural y di que responden solidariamente salvo que se indique otra cosa.\n' +
+      '- Español jurídico claro, párrafos cortos, importes en cifra y en letra.\n' +
+      '- NO incluyas cabecera, fecha final ni bloque de firmas: la aplicación los añade sola.\n\n' +
+      'FORMATO DE ENTREGA: devuelve el contrato DENTRO DE UN ÚNICO BLOQUE DE CÓDIGO (```) para copiarlo con un clic. ' +
+      'Primera línea: "TÍTULO: CONTRATO DE ARRAS ' + t.nombre.replace('Arras ', '').toUpperCase() + '". Los encabezados REUNIDOS, EXPONEN y ESTIPULACIONES van solos en una línea y en mayúsculas. ' +
+      'Cada cláusula empieza por su ordinal y título (PRIMERA.- Objeto.- texto…) en un mismo párrafo; los subapartados van en líneas que empiezan por "a)", "b)"… ' +
+      'Texto plano, sin Markdown, sin negritas y sin comentarios fuera del bloque.';
+  }
+  function openArrasClaude(prompt){
+    copyToClipboard(prompt);
+    window.open('https://claude.ai/new?q=' + encodeURIComponent(prompt), '_blank');
+    toast('Prompt copiado y Claude abierto. Si no sale completo, pega con Ctrl+V');
+  }
+  window.generateArrasPrompt = function(){
+    var d = arrDataObj(), m = arrMissing(d);
+    if(!d.tipoArras){ toast('Elige antes el tipo de arras (paso 1)'); window.arrShow(1); return; }
+    if(m.length && !window.confirm('Faltan datos: ' + m.join(', ') + '.\nSaldrán como [●] en el contrato. ¿Generar igualmente?')) return;
+    arrLastPrompt = buildArrasPrompt();
+    openArrasClaude(arrLastPrompt);
+    window.arrShow(7);
+  };
+  window.reopenArrasClaude = function(){ openArrasClaude(arrLastPrompt || buildArrasPrompt()); };
+  window.copyArrasPrompt = function(){ copyToClipboard(arrLastPrompt || buildArrasPrompt()); };
+
+  // --- guardar / cargar ---
+  function updateArrDeleteBtn(){ document.getElementById('arr-delete-btn').style.display = currentArrId ? '' : 'none'; }
+  function resetArrForm(){
+    ARR_KEYS.forEach(function(k){
+      var e = arrEl(k); if(!e) return;
+      e.value = (e.tagName === 'SELECT') ? e.options[0].value : '';
+    });
+    arrEl('condiciones').value = '';
+    document.getElementById('ar-contrato').value = '';
+    arrParties = { vendedores: [{}], compradores: [{}] };
+    renderParties(); renderArrTipos('');
+    arrLastPrompt = '';
+  }
+  window.newArras = function(){
+    currentArrId = null; resetArrForm(); updateArrCalc(); updateArrDeleteBtn(); arrMaxStep = 1;
+    setSaveStatus('arr-save-status', 'new', 'Contrato nuevo');
+    window.arrShow(1);
+    toast('Formulario listo para un contrato nuevo');
+  };
+  function fillArras(a){
+    currentArrId = a.id; resetArrForm();
+    var d = a.datos || {};
+    ARR_KEYS.forEach(function(k){ var e = arrEl(k); if(e && d[k] != null && d[k] !== '') e.value = d[k]; });
+    arrParties.vendedores = (d.vendedores && d.vendedores.length) ? d.vendedores : [{}];
+    arrParties.compradores = (d.compradores && d.compradores.length) ? d.compradores : [{}];
+    renderParties(); renderArrTipos(a.tipo || d.tipoArras || '');
+    arrEl('condiciones').value = a.condiciones || '';
+    document.getElementById('ar-contrato').value = a.contrato || '';
+    updateArrCalc(); updateArrDeleteBtn();
+    setSaveStatus('arr-save-status', 'saved');
+    window.arrShow(a.contrato ? 7 : 1);
+    toast('Contrato cargado');
+  }
+  window.saveArras = function(){
+    if(!hasSheet()){ toast('Configura la agenda arriba para guardar el contrato'); return; }
+    var p = arrPayload();
+    if(!p.tipo && !p.datos.direccion && !p.datos.compradores.some(function(x){ return x.nombre; })){
+      toast('Rellena al menos el tipo de arras o algún dato'); return;
+    }
+    var isUpdate = !!currentArrId;
+    setSaveStatus('arr-save-status', 'saving');
+    apiPost({ action: isUpdate ? 'updateArras' : 'addArras', arras: p }).then(function(data){
+      if(data && data.ok){
+        if(!isUpdate && data.id) currentArrId = data.id;
+        updateArrDeleteBtn(); toast('Contrato guardado en el Sheet');
+        setSaveStatus('arr-save-status', 'saved'); loadArrRepo();
+      } else { toast('No se pudo guardar el contrato. ¿Has actualizado Code.gs?'); setSaveStatus('arr-save-status', 'error'); }
+    }).catch(function(){ toast('No se pudo guardar el contrato'); setSaveStatus('arr-save-status', 'error'); });
+  };
+  window.deleteArrasUI = function(){
+    if(!currentArrId) return;
+    if(!hasSheet()){ toast('Configura la agenda arriba'); return; }
+    if(!window.confirm('¿Eliminar este contrato del Sheet? No se puede deshacer.')) return;
+    apiPost({ action: 'deleteArras', id: currentArrId }).then(function(data){
+      if(data && data.ok){ window.newArras(); loadArrRepo(); toast('Contrato eliminado'); }
+      else toast('No se pudo eliminar el contrato');
+    }).catch(function(){ toast('No se pudo eliminar el contrato'); });
+  };
+  window.loadArrRepo = function(){
+    var el = document.getElementById('arr-repo-list');
+    if(!hasSheet()){ el.innerHTML = '<p class="empty-note">Configura la agenda arriba para ver los contratos.</p>'; return; }
+    el.innerHTML = '<p class="empty-note">Cargando…</p>';
+    fetch(config.url + '?token=' + encodeURIComponent(config.token) + '&action=arras')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        arrRepoCache = (data && data.arras) || [];
+        document.getElementById('arr-repo-filter').value = '';
+        renderArrRepo(arrRepoCache);
+      })
+      .catch(function(){ el.innerHTML = '<p class="empty-note">No se pudo conectar con el Sheet.</p>'; });
+  };
+  function arrSearchText(a){
+    var d = a.datos || {};
+    var names = (d.vendedores || []).concat(d.compradores || []).map(function(p){ return p.nombre || ''; }).join(' ');
+    return (a.titulo + ' ' + names + ' ' + (d.direccion || '')).toLowerCase();
+  }
+  window.filterArrRepo = function(){
+    var q = val('arr-repo-filter').toLowerCase();
+    renderArrRepo(q ? arrRepoCache.filter(function(a){ return arrSearchText(a).indexOf(q) !== -1; }) : arrRepoCache, !!q);
+  };
+  function renderArrRepo(list, isFiltered){
+    var el = document.getElementById('arr-repo-list');
+    if(!list.length){
+      el.innerHTML = '<p class="empty-note">' + (isFiltered ? 'Ningún contrato coincide.' : 'Todavía no hay ningún contrato guardado.') + '</p>'; return;
+    }
+    el.innerHTML = list.map(function(a){
+      var i = arrRepoCache.indexOf(a), t = ARR_TIPOS[a.tipo], d = a.datos || {};
+      var c = (d.compradores && d.compradores[0] && d.compradores[0].nombre) || '';
+      return '<div class="ad-result" onclick="selectArrRepo(' + i + ')">' +
+        '<div class="who">' + escapeHTML(a.titulo || 'Contrato de arras') + '</div>' +
+        '<div class="what">' + escapeHTML(t ? t.nombre : 'Sin tipo') + (c ? ' · ' + escapeHTML(c) : '') +
+          (a.fecha ? ' · ' + escapeHTML(a.fecha) : '') + (a.contrato ? ' · con borrador' : '') + '</div></div>';
+    }).join('');
+  }
+  window.selectArrRepo = function(i){ if(arrRepoCache[i]) fillArras(arrRepoCache[i]); };
+
+  // --- exportar ---
+  function parseContrato_(text){
+    var lines = String(text || '').replace(/\r/g, '').split('\n').filter(function(l){ return !/^\s*```/.test(l); });
+    var titulo = 'CONTRATO DE ARRAS';
+    for(var i = 0; i < lines.length; i++){
+      if(!lines[i].trim()) continue;
+      var m = lines[i].trim().match(/^t[ií]tulo\s*:\s*(.*)$/i);
+      if(m){ titulo = m[1]; lines.splice(i, 1); }
+      break;
+    }
+    var blocks = [];
+    lines.forEach(function(l){
+      var t = l.trim();
+      if(!t){ blocks.push({ type: 'blank' }); return; }
+      if(t.length < 60 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{4}/.test(t) && !/\.-/.test(t)){ blocks.push({ type: 'heading', text: t.replace(/[:.]$/, '') }); return; }
+      var m2 = t.match(/^([A-ZÁÉÍÓÚÑ]+\.-\s*[^.\n]{0,80}?\.-)\s*(.*)$/) || t.match(/^([A-ZÁÉÍÓÚÑ]+\.-)\s*(.*)$/);
+      if(m2){ blocks.push({ type: 'clause', lead: m2[1], text: m2[2] }); return; }
+      if(/^[a-zñ]\)\s/.test(t)){ blocks.push({ type: 'sub', text: t }); return; }
+      blocks.push({ type: 'p', text: t });
+    });
+    while(blocks.length && blocks[0].type === 'blank') blocks.shift();
+    while(blocks.length && blocks[blocks.length - 1].type === 'blank') blocks.pop();
+    return { titulo: titulo, blocks: blocks };
+  }
+  function arrFirmaTxt_(d){
+    var f = d.fechaFirma ? new Date(d.fechaFirma + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : 'a ____ de ______________ de ______';
+    return 'En ' + (d.lugar || '______________') + (d.fechaFirma ? ', a ' : ', ') + f + '.';
+  }
+  function arrFilename_(p){
+    var slug = (p.titulo || 'contrato').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 50) || 'contrato';
+    return 'arras-' + slug;
+  }
+  function arrNames_(list){
+    var n = (list || []).filter(function(p){ return p.nombre; }).map(function(p){ return p.nombre + (p.doc ? ' · ' + p.doc : ''); });
+    return n.length ? n : ['______________________'];
+  }
+  window.downloadArras = function(format){
+    var p = arrPayload();
+    if(!p.contrato.trim()){ toast('Todavía no has pegado el contrato'); return; }
+    var logoP = config.logoUrl ? fetchImageBlob(config.logoUrl).then(imageInfo).catch(function(){
+      toast('No se pudo descargar el logo (comprueba que el enlace de Drive sea público). Se genera sin logo.'); return null;
+    }) : Promise.resolve(null);
+    logoP.then(function(logo){
+      var info = { parsed: parseContrato_(p.contrato), d: p.datos, logo: logo, telefono: config.telefono || '', filename: arrFilename_(p) };
+      if(format === 'word') downloadArrasWord_(info); else downloadArrasPdf_(info);
+    });
+  };
+  function downloadArrasWord_(info){
+    if(typeof docx === 'undefined'){ toast('No se pudo cargar la librería de Word (revisa tu conexión a internet)'); return; }
+    var D = docx, children = [];
+    var header = buildHeaderTable(D, info.logo, AGENTE_NOMBRE, AGENCIA_NOMBRE + (info.telefono ? ' · ' + info.telefono : ''));
+    if(header){ children.push(header); children.push(new D.Paragraph({ spacing: { after: 240 }, children: [] })); }
+    children.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 300 }, children: [ new D.TextRun({ text: info.parsed.titulo, bold: true, size: 28 }) ] }));
+    info.parsed.blocks.forEach(function(b){
+      if(b.type === 'blank') return;
+      if(b.type === 'heading') children.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { before: 240, after: 140 }, keepNext: true, children: [ new D.TextRun({ text: b.text, bold: true }) ] }));
+      else if(b.type === 'clause') children.push(new D.Paragraph({ alignment: D.AlignmentType.JUSTIFIED, spacing: { after: 140 }, children: [ new D.TextRun({ text: b.lead + ' ', bold: true }), new D.TextRun(b.text) ] }));
+      else if(b.type === 'sub') children.push(new D.Paragraph({ alignment: D.AlignmentType.JUSTIFIED, indent: { left: 400 }, spacing: { after: 100 }, children: [ new D.TextRun(b.text) ] }));
+      else children.push(new D.Paragraph({ alignment: D.AlignmentType.JUSTIFIED, spacing: { after: 140 }, children: [ new D.TextRun(b.text) ] }));
+    });
+    children.push(new D.Paragraph({ spacing: { before: 300, after: 200 }, keepNext: true, children: [ new D.TextRun(arrFirmaTxt_(info.d)) ] }));
+    var noB = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    function col(title, list){
+      var ch = [ new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 700 }, children: [ new D.TextRun({ text: title, bold: true }) ] }) ];
+      arrNames_(list).forEach(function(n){
+        ch.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [ new D.TextRun({ text: '________________________' }) ] }));
+        ch.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 400 }, children: [ new D.TextRun({ text: 'Fdo.: ' + n, size: 18 }) ] }));
+      });
+      return new D.TableCell({ width: { size: 50, type: D.WidthType.PERCENTAGE }, children: ch });
+    }
+    children.push(new D.Table({
+      width: { size: 100, type: D.WidthType.PERCENTAGE },
+      borders: { top: noB, bottom: noB, left: noB, right: noB, insideHorizontal: noB, insideVertical: noB },
+      rows: [ new D.TableRow({ cantSplit: true, children: [ col('LA PARTE VENDEDORA', info.d.vendedores), col('LA PARTE COMPRADORA', info.d.compradores) ] }) ]
+    }));
+    var doc = new D.Document({ sections: [{ properties: { page: {
+      size: { orientation: D.PageOrientation.PORTRAIT, width: 11906, height: 16838 },
+      margin: { top: 1000, bottom: 1000, left: 1300, right: 1300 } } }, children: children }] });
+    D.Packer.toBlob(doc).then(function(blob){
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = info.filename + '.docx';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('Word descargado');
+    }).catch(function(){ toast('No se pudo generar el documento Word'); });
+  }
+  function downloadArrasPdf_(info){
+    if(typeof window.jspdf === 'undefined'){ toast('No se pudo cargar la librería de PDF (revisa tu conexión a internet)'); return; }
+    var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    var pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+    var margin = 22, maxW = pageW - margin * 2, y = margin, LH = 5.2;
+    function ensure(h){ if(y + h > pageH - margin){ pdf.addPage(); y = margin; } }
+    var headTop = y, logoH = 0;
+    if(info.logo){
+      var lw = Math.min(45, info.logo.w * 0.2646), lh = lw * info.logo.h / info.logo.w;
+      if(lh > 22){ lh = 22; lw = lh * info.logo.w / info.logo.h; }
+      try{ pdf.addImage(new Uint8Array(info.logo.data), 'PNG', margin, headTop, lw, lh); logoH = lh; }catch(e){}
+    }
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.setTextColor(20);
+    pdf.text(AGENTE_NOMBRE, pageW - margin, headTop + 4, { align: 'right' });
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(100);
+    pdf.text(AGENCIA_NOMBRE + (info.telefono ? ' · ' + info.telefono : ''), pageW - margin, headTop + 9.5, { align: 'right' });
+    y = headTop + Math.max(logoH, 12) + 10;
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.setTextColor(20);
+    var tl = pdf.splitTextToSize(info.parsed.titulo, maxW);
+    pdf.text(tl, pageW / 2, y, { align: 'center' }); y += tl.length * 6.5 + 6;
+    pdf.setFontSize(10.5);
+    info.parsed.blocks.forEach(function(b){
+      if(b.type === 'blank'){ y += 1.5; return; }
+      pdf.setTextColor(20);
+      if(b.type === 'heading'){
+        ensure(14); y += 3; pdf.setFont('helvetica', 'bold'); pdf.text(b.text, pageW / 2, y, { align: 'center' }); y += 7; return;
+      }
+      var indent = b.type === 'sub' ? 6 : 0;
+      if(b.type === 'clause'){
+        pdf.setFont('helvetica', 'bold');
+        var leadW = pdf.getTextWidth(b.lead + ' ');
+        pdf.setFont('helvetica', 'normal');
+        var rest = pdf.splitTextToSize(b.text, maxW);
+        // la primera línea comparte renglón con el encabezado en negrita
+        var first = pdf.splitTextToSize(b.text, Math.max(maxW - leadW, 10));
+        var firstLine = first[0] || '';
+        var remaining = b.text.slice(firstLine.length).trim();
+        var restLines = remaining ? pdf.splitTextToSize(remaining, maxW) : [];
+        ensure((1 + restLines.length) * LH + 3);
+        pdf.setFont('helvetica', 'bold'); pdf.text(b.lead, margin, y);
+        pdf.setFont('helvetica', 'normal'); pdf.text(firstLine, margin + leadW, y); y += LH;
+        if(restLines.length){ pdf.text(restLines, margin, y, { align: 'left', maxWidth: maxW }); y += restLines.length * LH; }
+        y += 2.5; return;
+      }
+      pdf.setFont('helvetica', 'normal');
+      var ls = pdf.splitTextToSize(b.text, maxW - indent);
+      ensure(ls.length * LH + 2);
+      pdf.text(ls, margin + indent, y); y += ls.length * LH + (b.type === 'sub' ? 1.5 : 2.5);
+    });
+    ensure(60); y += 8;
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10.5);
+    pdf.text(arrFirmaTxt_(info.d), margin, y); y += 12;
+    var colW = maxW / 2, vs = arrNames_(info.d.vendedores), cs = arrNames_(info.d.compradores);
+    pdf.setFont('helvetica', 'bold'); pdf.text('LA PARTE VENDEDORA', margin + colW / 2, y, { align: 'center' });
+    pdf.text('LA PARTE COMPRADORA', margin + colW * 1.5, y, { align: 'center' }); y += 20;
+    var rows = Math.max(vs.length, cs.length);
+    for(var r = 0; r < rows; r++){
+      ensure(24);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
+      [vs[r], cs[r]].forEach(function(n, c){
+        if(!n) return;
+        var cx = margin + colW * c + colW / 2;
+        pdf.line(cx - 32, y, cx + 32, y);
+        pdf.setFontSize(8); pdf.text(pdf.splitTextToSize('Fdo.: ' + n, colW - 6), cx, y + 4.5, { align: 'center' });
+      });
+      y += 22;
+    }
+    pdf.save(info.filename + '.pdf'); toast('PDF descargado');
+  }
+
+  // arranque del asistente
+  (function initArras(){
+    arrParties = { vendedores: [{}], compradores: [{}] };
+    renderArrTipos(''); renderParties(); renderArrChips();
+    ['ar-precio', 'ar-arras'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateArrCalc); });
+    var vw = document.getElementById('view-arras');
+    vw.addEventListener('input', function(e){ if(!e.target.closest('.wz-nav')) markDirty('arr-save-status'); });
+    vw.addEventListener('change', function(e){ markDirty('arr-save-status'); });
+    window.arrShow(1);
+  })();
 
   // ---- exportar el memorando (carta A4 vertical, Word / PDF) ----
   // Separa "Asunto: ..." del cuerpo y quita vallas ``` si se pegaron de más.
