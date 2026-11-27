@@ -1136,6 +1136,7 @@
         '<div><strong>' + escapeHTML(u.nombre) + '</strong> <span class="uname">@' + escapeHTML(u.usuario) + '</span><br>' +
           '<span class="badge ' + (u.activo ? 'ok' : 'off') + '">' + (u.rol === 'admin' ? 'administrador' : 'usuario') + (u.activo ? '' : ' · desactivado') + '</span></div>' +
         '<div class="user-actions">' +
+          '<button type="button" class="ghost" onclick="userAction(\'name\',' + i + ')">Editar nombre</button>' +
           '<button type="button" class="ghost" onclick="userAction(\'pass\',' + i + ')">Contraseña</button>' +
           '<button type="button" class="ghost" onclick="userAction(\'role\',' + i + ')">' + (u.rol === 'admin' ? 'Quitar admin' : 'Hacer admin') + '</button>' +
           '<button type="button" class="ghost" onclick="userAction(\'toggle\',' + i + ')">' + (u.activo ? 'Desactivar' : 'Activar') + '</button>' +
@@ -1146,7 +1147,18 @@
   window.userAction = function(kind, i){
     var u = usersCache[i]; if(!u) return;
     var req;
-    if(kind === 'pass'){
+    if(kind === 'name'){
+      var nn = window.prompt('Nombre completo de ' + u.usuario + ':', u.nombre);
+      if(nn === null || !nn.trim()) return;
+      req = apiPost({ action: 'updateUser', user: { usuario: u.usuario, nombre: nn.trim() } }).then(function(d){
+        if(d && d.ok && u.usuario === config.usuario){
+          config.nombre = nn.trim();
+          try{ localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); }catch(e){}
+          applySessionUI();
+        }
+        return d;
+      });
+    } else if(kind === 'pass'){
       var np = window.prompt('Nueva contraseña para ' + u.usuario + ' (mínimo 8 caracteres):');
       if(np === null) return;
       req = apiPost({ action: 'updateUser', user: { usuario: u.usuario, password: np } });
@@ -1203,7 +1215,8 @@
   // Versión de este index.html. Súbela cada vez que cambies el archivo.
   //   1.0.0 · 2026-11-27 · primera versión numerada (incluye Captación)
   //   1.1.0 · 2026-11-27 · pantalla de inicio con logo + usuarios y contraseñas
-  var INDEX_VERSION = '1.1.0';
+  //   1.1.1 · 2026-11-27 · botón "Editar nombre" en la gestión de usuarios
+  var INDEX_VERSION = '1.1.1';
   function showGsVersion(v, state){
     var el = document.getElementById('ver-gs');
     if(!el) return;
