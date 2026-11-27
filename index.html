@@ -234,6 +234,8 @@
   .tour-thumb iframe{width:100%; height:100%; border:0; pointer-events:none;}
   .tour-thumb-play{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); color:#fff; font-size:.78rem; font-weight:600; text-align:center; padding:8px;}
 
+  .app-version{margin:28px 0 0; text-align:center; font-size:.72rem; color:var(--ink-soft); opacity:.75;}
+  .app-version .warn{color:var(--bad); font-weight:600;}
   .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(8px); background:var(--ink); color:var(--paper); padding:9px 16px; border-radius:9px; font-size:.85rem; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
@@ -795,6 +797,10 @@
   </div>
 </section>
 
+<footer class="app-version" id="app-version" aria-label="Versiones">
+  <span id="ver-index">App v</span> · <span id="ver-gs" title="Versión del script de Google (Code.gs) al que está conectada la app">Script …</span>
+</footer>
+
 <div class="toast" id="toast"></div>
 
 <div id="zoom-widget" style="position:fixed; right:14px; bottom:14px; z-index:40; display:flex; align-items:center; gap:2px; background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); padding:4px;">
@@ -916,11 +922,24 @@
   // Trae logo/agente/teléfono guardados en el Sheet (Propiedades del script)
   // y los deja como valores por defecto en este navegador, salvo que el
   // usuario ya tenga algo distinto guardado localmente sin sincronizar.
+  // Versión de este index.html. Súbela cada vez que cambies el archivo.
+  //   1.0.0 · 2026-11-27 · primera versión numerada (incluye Captación)
+  var INDEX_VERSION = '1.0.0';
+  function showGsVersion(v, state){
+    var el = document.getElementById('ver-gs');
+    if(!el) return;
+    el.className = '';
+    if(state === 'off'){ el.textContent = 'Script sin conexión'; }
+    else if(v){ el.textContent = 'Script v' + v; }
+    else { el.textContent = 'Script sin versión (actualiza Code.gs)'; el.className = 'warn'; }
+  }
+  document.getElementById('ver-index').textContent = 'App v' + INDEX_VERSION;
   function loadBrandFromSheet(){
     fetch(config.url + '?token=' + encodeURIComponent(config.token) + '&action=brand')
       .then(function(r){ return r.json(); })
       .then(function(data){
         if(data && data.brand){
+          showGsVersion(data.brand.gsVersion || '');
           config.logoUrl = data.brand.logoUrl || '';
           config.agente = data.brand.agente || '';
           config.telefono = data.brand.telefono || '';
@@ -931,7 +950,7 @@
           updateBrandBadge();
         }
       })
-      .catch(function(){});
+      .catch(function(){ showGsVersion('', 'off'); });
   }
   window.saveConfig = function(){
     config.url = document.getElementById('cfg-url').value.trim();
