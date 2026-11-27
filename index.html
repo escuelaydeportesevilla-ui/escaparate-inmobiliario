@@ -234,6 +234,26 @@
   .tour-thumb iframe{width:100%; height:100%; border:0; pointer-events:none;}
   .tour-thumb-play{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); color:#fff; font-size:.78rem; font-weight:600; text-align:center; padding:8px;}
 
+  /* Pantalla de acceso: logo grande, usuario y contraseña */
+  .gate-screen{position:fixed; inset:0; z-index:100; background:var(--paper); overflow-y:auto; display:none; padding:24px 20px calc(24px + env(safe-area-inset-bottom));}
+  .gate-screen.show{display:block;}
+  .gate-inner{min-height:100%; max-width:380px; margin:0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center;}
+  .gate-logo{width:clamp(150px,46vw,230px); aspect-ratio:1; object-fit:cover; border-radius:28px; box-shadow:var(--shadow); margin-bottom:6px;}
+  .gate-title{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem); line-height:1.1;}
+  .gate-sub{margin:0 0 14px; color:var(--ink-soft); font-size:.95rem;}
+  .gate-form{width:100%; text-align:left; display:flex; flex-direction:column; gap:14px;}
+  .gate-error{min-height:1.2em; color:var(--bad); font-size:.86rem; font-weight:600; text-align:center;}
+  .gate-conn{width:100%; text-align:left; margin-top:14px; border-top:1px solid var(--line); padding-top:12px; font-size:.86rem; color:var(--ink-soft);}
+  .gate-conn summary{cursor:pointer; font-weight:600;}
+  .gate-conn .field{margin-top:10px;}
+  .gate-ver{margin:14px 0 0; font-size:.72rem; color:var(--ink-soft); opacity:.75;}
+  .user-row{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-top:8px; background:var(--paper);}
+  .user-row .uname{color:var(--ink-soft); font-size:.8rem;}
+  .user-row .user-actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .user-row.off{opacity:.6;}
+  details.inline-details{margin-top:10px; font-size:.88rem;}
+  details.inline-details summary{cursor:pointer; font-weight:600; color:var(--brand-ink);}
+  details.inline-details .field{margin-top:10px;}
   .app-version{margin:28px 0 0; text-align:center; font-size:.72rem; color:var(--ink-soft); opacity:.75;}
   .app-version .warn{color:var(--bad); font-weight:600;}
   .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(8px); background:var(--ink); color:var(--paper); padding:9px 16px; border-radius:9px; font-size:.85rem; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50;}
@@ -288,23 +308,35 @@
 </head>
 <body>
 
-<div class="modal-overlay" id="login-gate" onclick="event.stopPropagation();">
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-    <div class="modal-head">
-      <h2 id="gate-title">Acceder a Escaparate Inmobiliario</h2>
-    </div>
-    <p class="hint" style="margin:0;">Introduce la URL del Web App y el token de tu agenda (Google Sheet). Se guardan solo en este navegador.</p>
-    <div class="field">
-      <label for="gate-url">URL del Web App (termina en /exec)</label>
-      <input id="gate-url" placeholder="https://script.google.com/macros/s/…/exec">
-    </div>
-    <div class="field">
-      <label for="gate-token">Token</label>
-      <input id="gate-token" type="password" placeholder="tu-token-secreto" onkeydown="if(event.key==='Enter') gateLogin();">
-    </div>
-    <div class="modal-actions">
-      <button class="primary" style="margin-top:0;" onclick="gateLogin()">Entrar</button>
-    </div>
+<div class="gate-screen" id="login-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-inner">
+    <img class="gate-logo" src="logo.png" alt="Escaparate Inmobiliario">
+    <h1 class="gate-title" id="gate-title">Escaparate Inmobiliario</h1>
+    <p class="gate-sub">Anuncios y visitas, listos en segundos</p>
+    <form class="gate-form" onsubmit="gateLogin(); return false;">
+      <div class="field">
+        <label for="gate-user">Usuario</label>
+        <input id="gate-user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu usuario">
+      </div>
+      <div class="field">
+        <label for="gate-pass">Contraseña</label>
+        <input id="gate-pass" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+      </div>
+      <div class="gate-error" id="gate-error" role="alert"></div>
+      <button class="primary" type="submit" id="gate-btn" style="margin-top:0;">Entrar</button>
+    </form>
+    <details class="gate-conn" id="gate-conn">
+      <summary>Conexión con la agenda (primera vez / administrador)</summary>
+      <div class="field">
+        <label for="gate-url">URL del Web App (termina en /exec)</label>
+        <input id="gate-url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="gate-token">Token de administrador (solo para crear el primer usuario)</label>
+        <input id="gate-token" type="password" autocomplete="off" placeholder="Déjalo vacío si entras con usuario" onkeydown="if(event.key==='Enter'){ event.preventDefault(); gateLogin(); }">
+      </div>
+    </details>
+    <p class="gate-ver" id="gate-ver"></p>
   </div>
 </div>
 
@@ -340,11 +372,49 @@
       <button class="modal-close" onclick="closeSettingsModal()" aria-label="Cerrar">✕</button>
     </div>
 
-    <div class="step-head first">
+    <div id="cfg-session-block">
+      <div class="step-head first">
+        <h3>Mi sesión</h3>
+        <span class="badge ok" id="session-badge" style="margin-left:auto;"></span>
+      </div>
+      <p class="hint" style="margin:0;" id="session-info"></p>
+      <details class="inline-details" id="pw-details">
+        <summary>Cambiar mi contraseña</summary>
+        <div class="field"><label for="cfg-pw-old">Contraseña actual</label><input id="cfg-pw-old" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="cfg-pw-new">Contraseña nueva (mínimo 8 caracteres)</label><input id="cfg-pw-new" type="password" autocomplete="new-password"></div>
+        <button type="button" class="ghost" style="margin-top:10px;" onclick="changeMyPassword()">Cambiar contraseña</button>
+      </details>
+    </div>
+
+    <div id="cfg-users-block" style="display:none;">
+      <div class="step-head">
+        <h3>Usuarios de la app</h3>
+        <button type="button" class="ghost" style="margin-left:auto;" onclick="loadUsers()">Actualizar</button>
+      </div>
+      <p class="hint" style="margin:0;">Cada usuario entra con su usuario y contraseña. Los administradores pueden crear y gestionar usuarios.</p>
+      <div id="users-list"></div>
+      <details class="inline-details" id="nu-details">
+        <summary>+ Nuevo usuario</summary>
+        <div class="row2">
+          <div class="field"><label for="nu-usuario">Usuario</label><input id="nu-usuario" autocapitalize="none" spellcheck="false" placeholder="ej. cristina"></div>
+          <div class="field"><label for="nu-nombre">Nombre</label><input id="nu-nombre" placeholder="Nombre y apellidos"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="nu-pass">Contraseña inicial</label><input id="nu-pass" type="text" autocomplete="off" placeholder="Mínimo 8 caracteres"></div>
+          <div class="field"><label for="nu-rol">Rol</label>
+            <select id="nu-rol"><option value="user">Usuario</option><option value="admin">Administrador</option></select>
+          </div>
+        </div>
+        <button type="button" class="primary" style="margin-top:10px;" onclick="createUserUI()">Crear usuario</button>
+      </details>
+    </div>
+
+    <div id="cfg-agenda-block">
+    <div class="step-head">
       <h3>Agenda (Google Sheet)</h3>
       <span class="badge off" id="config-badge" style="margin-left:auto;">sin configurar</span>
     </div>
-    <p class="hint" style="margin:0 0 12px;">Pega aquí la URL del Web App de Apps Script y el token que definiste (ver <code>apps-script/Code.gs</code>). Se guardan solo en este navegador.</p>
+    <p class="hint" style="margin:0 0 12px;">URL del Web App de Apps Script y token de administrador. Solo visible al entrar con el token. Se guardan solo en este navegador.</p>
     <div class="field">
       <label for="cfg-url">URL del Web App (termina en /exec)</label>
       <input id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec">
@@ -352,6 +422,7 @@
     <div class="field">
       <label for="cfg-token">Token</label>
       <input id="cfg-token" placeholder="tu-token-secreto">
+    </div>
     </div>
 
     <div class="step-head">
@@ -798,7 +869,7 @@
 </section>
 
 <footer class="app-version" id="app-version" aria-label="Versiones">
-  <span id="ver-index">App v</span> · <span id="ver-gs" title="Versión del script de Google (Code.gs) al que está conectada la app">Script …</span>
+  <span id="ver-index">App v</span> · <span id="ver-gs" title="Versión del script de Google (Code.gs) al que está conectada la app">Script …</span><span id="ver-user"></span>
 </footer>
 
 <div class="toast" id="toast"></div>
@@ -864,6 +935,34 @@
   var VISITS_KEY = 'escaparate_visits_v1';
   var config = { url: '', token: '', logoUrl: '', agente: '', telefono: '' };
   var visits = [];
+  // Si rellenas esta URL (la del Web App, termina en /exec) los usuarios no
+  // tendrán que escribirla nunca: solo usuario y contraseña.
+  var DEFAULT_URL = '';
+
+  // Sesión caducada o token revocado: cualquier respuesta "unauthorized" del
+  // script devuelve a la pantalla de acceso (el token/sesión guardado se borra).
+  (function wrapFetch(){
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      return origFetch(input, init).then(function(res){
+        try{
+          if(config.url && config.token && String(input).indexOf(config.url) === 0){
+            res.clone().json().then(function(d){
+              if(d && d.error === 'unauthorized') sessionExpired();
+            }).catch(function(){});
+          }
+        }catch(e){}
+        return res;
+      });
+    };
+  })();
+  function sessionExpired(){
+    if(document.getElementById('login-gate').classList.contains('show')) return;
+    config.token = ''; config.mode = ''; config.rol = ''; config.usuario = ''; config.nombre = '';
+    try{ localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); }catch(e){}
+    showGate('Tu sesión ha caducado o se ha revocado. Vuelve a entrar.');
+  }
+  function isMaster(){ return config.mode !== 'user'; }
 
   // ---- config -------------------------------------------------------
   function loadConfig(){
@@ -881,35 +980,214 @@
     if(hasSheet()){
       hideGate();
       loadBrandFromSheet();
+      fetchMe();
     } else {
       showGate();
     }
+    applySessionUI();
   }
-  function showGate(){
-    document.getElementById('gate-url').value = config.url || '';
+  function showGate(msg){
+    document.getElementById('gate-url').value = config.url || DEFAULT_URL || '';
+    document.getElementById('gate-pass').value = '';
+    document.getElementById('gate-token').value = '';
+    document.getElementById('gate-error').textContent = msg || '';
+    document.getElementById('gate-ver').textContent = 'Versión ' + INDEX_VERSION;
+    // Sin URL conocida hay que enseñar el bloque de conexión
+    document.getElementById('gate-conn').open = !(config.url || DEFAULT_URL);
     document.getElementById('login-gate').classList.add('show');
   }
   function hideGate(){
     document.getElementById('login-gate').classList.remove('show');
   }
-  window.gateLogin = function(){
-    var url = document.getElementById('gate-url').value.trim();
-    var token = document.getElementById('gate-token').value.trim();
-    if(!url || !token){ toast('Introduce la URL y el token'); return; }
-    config.url = url;
-    config.token = token;
+  function gateError(msg){
+    document.getElementById('gate-error').textContent = msg || '';
+  }
+  var LOGIN_ERRORS = {
+    invalid: 'Usuario o contraseña incorrectos.',
+    locked: 'Demasiados intentos fallidos. Espera 10 minutos.',
+    disabled: 'Usuario desactivado. Contacta con el administrador.'
+  };
+  function finishLogin(url, token, mode, info){
+    config.url = url; config.token = token; config.mode = mode;
+    config.usuario = info.usuario || ''; config.nombre = info.nombre || ''; config.rol = info.rol || 'admin';
     try{ localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); }catch(e){}
     document.getElementById('cfg-url').value = url;
     document.getElementById('cfg-token').value = token;
+    document.getElementById('gate-pass').value = '';
+    document.getElementById('gate-token').value = '';
+    gateError('');
     updateConfigBadge();
+    applySessionUI();
     hideGate();
     toast('Sesión iniciada');
     refreshAll();
+  }
+  window.gateLogin = function(){
+    var url = document.getElementById('gate-url').value.trim() || DEFAULT_URL;
+    var usuario = document.getElementById('gate-user').value.trim();
+    var pass = document.getElementById('gate-pass').value;
+    var token = document.getElementById('gate-token').value.trim();
+    if(!url){ document.getElementById('gate-conn').open = true; gateError('Indica la URL del Web App en "Conexión con la agenda".'); return; }
+    if(!(usuario && pass) && !token){ gateError('Introduce tu usuario y contraseña.'); return; }
+    var btn = document.getElementById('gate-btn');
+    btn.disabled = true; btn.textContent = 'Entrando…'; gateError('');
+    function done(){ btn.disabled = false; btn.textContent = 'Entrar'; }
+    // Mantiene la URL para que el fetch-wrapper trate bien las respuestas
+    var prevUrl = config.url; config.url = url;
+
+    if(usuario && pass){
+      fetch(url, { method: 'POST', body: JSON.stringify({ action: 'login', usuario: usuario, password: pass }) })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          done();
+          if(d && d.ok && d.token){ finishLogin(url, d.token, 'user', d.user || {}); return; }
+          config.url = prevUrl;
+          if(d && d.error === 'unauthorized'){ gateError('El script de Google aún no admite usuarios: pega el nuevo Code.gs y crea una versión nueva en Implementar.'); return; }
+          gateError(LOGIN_ERRORS[d && d.error] || 'No se pudo iniciar sesión.');
+        })
+        .catch(function(){ done(); config.url = prevUrl; gateError('No se pudo conectar con la agenda. Revisa la URL y tu conexión.'); });
+    } else {
+      // Acceso de administrador con el token maestro (primera vez)
+      fetch(url + '?token=' + encodeURIComponent(token) + '&action=me')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          done();
+          if(d && d.error === 'unauthorized'){ config.url = prevUrl; gateError('Token incorrecto.'); return; }
+          finishLogin(url, token, 'master', { usuario: '', nombre: 'Administrador', rol: 'admin' });
+        })
+        .catch(function(){ done(); config.url = prevUrl; gateError('No se pudo conectar con la agenda. Revisa la URL y tu conexión.'); });
+    }
   };
   window.logout = function(){
-    if(!confirm('¿Cerrar sesión en este navegador? Tendrás que volver a introducir la URL y el token para entrar.')) return;
-    try{ localStorage.removeItem(CONFIG_KEY); }catch(e){}
+    if(!confirm('¿Cerrar sesión?')) return;
+    // Se conserva la URL (no es secreta) para que el siguiente acceso sea solo usuario y contraseña
+    try{ localStorage.setItem(CONFIG_KEY, JSON.stringify({ url: config.url })); }catch(e){}
     location.reload();
+  };
+
+  // ---- sesión: quién soy, qué puedo ver, gestión de usuarios -----------
+  function fetchMe(){
+    fetch(config.url + '?token=' + encodeURIComponent(config.token) + '&action=me')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.me){
+          config.usuario = d.me.master ? '' : d.me.usuario;
+          config.nombre = d.me.nombre || '';
+          config.rol = d.me.rol || 'user';
+          config.mode = d.me.master ? 'master' : 'user';
+          try{ localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); }catch(e){}
+          applySessionUI();
+        }
+      }).catch(function(){});
+  }
+  function applySessionUI(){
+    var master = isMaster();
+    var admin = master || config.rol === 'admin';
+    var show = function(id, on){ var el = document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
+    show('cfg-agenda-block', master && hasSheet());
+    show('cfg-users-block', admin && hasSheet());
+    show('pw-details', !master);
+    var nombre = config.nombre || config.usuario || 'Administrador';
+    var info = document.getElementById('session-info');
+    if(info) info.textContent = master
+      ? 'Has entrado con el token de administrador. Crea tu usuario más abajo para entrar después solo con usuario y contraseña.'
+      : nombre + ' (@' + config.usuario + ') · ' + (config.rol === 'admin' ? 'Administrador' : 'Usuario');
+    var badge = document.getElementById('session-badge');
+    if(badge) badge.textContent = hasSheet() ? (admin ? 'administrador' : 'usuario') : 'sin sesión';
+    var vu = document.getElementById('ver-user');
+    if(vu) vu.textContent = hasSheet() ? ' · ' + (master ? 'Administrador' : nombre) : '';
+  }
+  var USER_ERRORS = {
+    'bad-username': 'Usuario no válido: 3-30 caracteres, solo letras, números, guion o guion bajo.',
+    'weak-password': 'La contraseña debe tener al menos 8 caracteres.',
+    'exists': 'Ese usuario ya existe.',
+    'last-admin': 'No se puede quitar al último administrador activo.',
+    'forbidden': 'Solo un administrador puede hacer esto.',
+    'not-found': 'Usuario no encontrado.',
+    'invalid': 'La contraseña actual no es correcta.',
+    'master': 'Con el token de administrador no hay contraseña que cambiar.',
+    'unauthorized': 'Sesión no válida. Vuelve a entrar.'
+  };
+  function apiPost(body){
+    body.token = config.token;
+    return fetch(config.url, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+  }
+  var usersCache = [];
+  window.loadUsers = function(){
+    var el = document.getElementById('users-list');
+    if(!hasSheet()) return;
+    el.innerHTML = '<p class="empty-note">Cargando…</p>';
+    fetch(config.url + '?token=' + encodeURIComponent(config.token) + '&action=users')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.users){ usersCache = d.users; renderUsers(); }
+        else el.innerHTML = '<p class="empty-note">' + escapeHTML(USER_ERRORS[d && d.error] || 'No se pudo cargar. ¿Has actualizado Code.gs?') + '</p>';
+      })
+      .catch(function(){ el.innerHTML = '<p class="empty-note">No se pudo conectar con el Sheet.</p>'; });
+  };
+  function renderUsers(){
+    var el = document.getElementById('users-list');
+    if(!usersCache.length){
+      el.innerHTML = '<p class="empty-note">Todavía no hay usuarios. Crea el primero (empieza por tu usuario administrador).</p>';
+      return;
+    }
+    el.innerHTML = usersCache.map(function(u, i){
+      return '<div class="user-row' + (u.activo ? '' : ' off') + '">' +
+        '<div><strong>' + escapeHTML(u.nombre) + '</strong> <span class="uname">@' + escapeHTML(u.usuario) + '</span><br>' +
+          '<span class="badge ' + (u.activo ? 'ok' : 'off') + '">' + (u.rol === 'admin' ? 'administrador' : 'usuario') + (u.activo ? '' : ' · desactivado') + '</span></div>' +
+        '<div class="user-actions">' +
+          '<button type="button" class="ghost" onclick="userAction(\'pass\',' + i + ')">Contraseña</button>' +
+          '<button type="button" class="ghost" onclick="userAction(\'role\',' + i + ')">' + (u.rol === 'admin' ? 'Quitar admin' : 'Hacer admin') + '</button>' +
+          '<button type="button" class="ghost" onclick="userAction(\'toggle\',' + i + ')">' + (u.activo ? 'Desactivar' : 'Activar') + '</button>' +
+          '<button type="button" class="ghost" onclick="userAction(\'del\',' + i + ')">Eliminar</button>' +
+        '</div></div>';
+    }).join('');
+  }
+  window.userAction = function(kind, i){
+    var u = usersCache[i]; if(!u) return;
+    var req;
+    if(kind === 'pass'){
+      var np = window.prompt('Nueva contraseña para ' + u.usuario + ' (mínimo 8 caracteres):');
+      if(np === null) return;
+      req = apiPost({ action: 'updateUser', user: { usuario: u.usuario, password: np } });
+    } else if(kind === 'role'){
+      req = apiPost({ action: 'updateUser', user: { usuario: u.usuario, rol: u.rol === 'admin' ? 'user' : 'admin' } });
+    } else if(kind === 'toggle'){
+      req = apiPost({ action: 'updateUser', user: { usuario: u.usuario, activo: !u.activo } });
+    } else if(kind === 'del'){
+      if(!window.confirm('¿Eliminar el usuario ' + u.usuario + '? No se puede deshacer.')) return;
+      req = apiPost({ action: 'deleteUser', usuario: u.usuario });
+    } else return;
+    req.then(function(d){
+      if(d && d.ok){ toast('Hecho'); loadUsers(); }
+      else toast(USER_ERRORS[d && d.error] || 'No se pudo completar la acción');
+    }).catch(function(){ toast('No se pudo conectar con el Sheet'); });
+  };
+  window.createUserUI = function(){
+    var user = {
+      usuario: val('nu-usuario'), nombre: val('nu-nombre'),
+      password: document.getElementById('nu-pass').value, rol: document.getElementById('nu-rol').value
+    };
+    if(!user.usuario || !user.password){ toast('Indica usuario y contraseña'); return; }
+    apiPost({ action: 'createUser', user: user }).then(function(d){
+      if(d && d.ok){
+        ['nu-usuario','nu-nombre','nu-pass'].forEach(function(id){ document.getElementById(id).value = ''; });
+        document.getElementById('nu-details').open = false;
+        toast('Usuario creado: ' + user.usuario.toLowerCase());
+        loadUsers();
+      } else toast(USER_ERRORS[d && d.error] || 'No se pudo crear el usuario');
+    }).catch(function(){ toast('No se pudo conectar con el Sheet'); });
+  };
+  window.changeMyPassword = function(){
+    var oldP = document.getElementById('cfg-pw-old').value, newP = document.getElementById('cfg-pw-new').value;
+    if(!oldP || !newP){ toast('Rellena las dos contraseñas'); return; }
+    apiPost({ action: 'changePassword', oldPassword: oldP, newPassword: newP }).then(function(d){
+      if(d && d.ok){
+        document.getElementById('cfg-pw-old').value = ''; document.getElementById('cfg-pw-new').value = '';
+        document.getElementById('pw-details').open = false;
+        toast('Contraseña cambiada');
+      } else toast(USER_ERRORS[d && d.error] || 'No se pudo cambiar la contraseña');
+    }).catch(function(){ toast('No se pudo conectar con el Sheet'); });
   };
   window.refreshAll = function(){
     if(!hasSheet()){ toast('Configura la agenda para poder refrescar'); return; }
@@ -924,7 +1202,8 @@
   // usuario ya tenga algo distinto guardado localmente sin sincronizar.
   // Versión de este index.html. Súbela cada vez que cambies el archivo.
   //   1.0.0 · 2026-11-27 · primera versión numerada (incluye Captación)
-  var INDEX_VERSION = '1.0.0';
+  //   1.1.0 · 2026-11-27 · pantalla de inicio con logo + usuarios y contraseñas
+  var INDEX_VERSION = '1.1.0';
   function showGsVersion(v, state){
     var el = document.getElementById('ver-gs');
     if(!el) return;
@@ -995,7 +1274,9 @@
     if(d) d.classList.toggle('show', !hasSheet());
   }
   window.openSettingsModal = function(){
+    applySessionUI();
     document.getElementById('settings-modal').classList.add('show');
+    if(hasSheet() && (isMaster() || config.rol === 'admin')) loadUsers();
   };
   window.closeSettingsModal = function(){
     document.getElementById('settings-modal').classList.remove('show');
