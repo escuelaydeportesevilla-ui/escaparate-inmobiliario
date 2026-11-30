@@ -357,6 +357,18 @@
   .panel .hint::before, .wz-tip::before{ content:'ℹ️ '; }
   .wz-tip{ border-left-color:var(--info); }
   .wz-warn::before{ content:''; }
+
+  /* Móvil: la barra inferior no crece con el ampliador de texto (evita que las etiquetas se pisen) */
+  @media (max-width:720px){
+    nav.tabs{padding-inline:4px;}
+    nav.tabs button{font-size:calc(.6rem / var(--ui-scale)); letter-spacing:-.01em; padding:8px 0; overflow:hidden; gap:3px;}
+    nav.tabs button::before{font-size:calc(1.4rem / var(--ui-scale));}
+    nav.tabs button{white-space:nowrap; text-overflow:ellipsis; max-width:100%;}
+    body{padding-bottom:calc(calc(88px / var(--ui-scale)) + 24px + env(safe-area-inset-bottom));}
+    .top-actions .ghost{width:44px; height:44px;}
+    .row2 > button, .row2 > .ghost{width:100%;}
+    .gate-screen .row2{grid-template-columns:1fr;}
+  }
 </style>
 </head>
 <body>
@@ -1408,7 +1420,8 @@
   //   1.1.0 · 2026-11-27 · pantalla de inicio con logo + usuarios y contraseñas
   //   1.1.1 · 2026-11-27 · botón "Editar nombre" en la gestión de usuarios
   //   1.2.0 · 2026-11-27 · contratos de arras con asistente IA (pestaña Arras)
-  var INDEX_VERSION = '1.2.0';
+  //   1.2.1 · 2026-11-29 · fondo azul, iconos en botones, paneles rellenar/información, barra inferior móvil con ampliador de texto
+  var INDEX_VERSION = '1.2.1';
   function showGsVersion(v, state){
     var el = document.getElementById('ver-gs');
     if(!el) return;
